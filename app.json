@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Mint Dating Frontend3",
+    "slug": "mint-dating-frontend3",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "android": {
+      "edgeToEdgeEnabled": true,
+      "package": "com.mintdating.frontend3"
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "4ca499a3-f5f3-46fe-b3ac-46c341c508ec"
+      }
+    }
+  }
+}
