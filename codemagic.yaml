@@ -36,13 +36,17 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
-      # Upload or fetch an App Store profile and distribution certificate for this bundle ID in Codemagic.
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.mintdating.frontend3
+      groups:
+        # Create this Codemagic group and add these secret vars:
+        # CM_CERTIFICATE            base64-encoded Apple Distribution .p12
+        # CM_CERTIFICATE_PASSWORD   password for the .p12, if set
+        # CM_PROVISIONING_PROFILE   optional base64-encoded .mobileprovision
+        - ios_signing
       vars:
         BUNDLE_ID: "com.mintdating.frontend3"
-        PROVISIONING_PROFILE_RELATIVE_PATH: "CodeMagicProvisioningProfile/CodeMagicMintDating.mobileprovision"
+        APPLE_TEAM_ID: "55DT88H6QX"
+        PROVISIONING_PROFILE_NAME: "CodeMagicMintDating"
+        PROVISIONING_PROFILE_FALLBACK_PATH: "CodeMagicProvisioningProfile/CodeMagicMintDating.mobileprovision"
       node: 20.19.4
       cocoapods: default
     cache:
@@ -61,20 +65,81 @@ workflows:
         script: |
           cd ios
           pod install
-      - name: Verify bundled provisioning profile
+      - name: Initialize keychain
+        script: keychain initialize
+      - name: Prepare and verify App Store provisioning profile
         script: |
-          PROFILE_PATH="$CM_BUILD_DIR/$PROVISIONING_PROFILE_RELATIVE_PATH"
-          if [ ! -f "$PROFILE_PATH" ]; then
-            echo "Provisioning profile not found: $PROFILE_PATH"
+          PROFILES_HOME="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$PROFILES_HOME"
+          PROFILE_PATH="$PROFILES_HOME/${PROVISIONING_PROFILE_NAME}.mobileprovision"
+          FALLBACK_PROFILE_PATH="$CM_BUILD_DIR/$PROVISIONING_PROFILE_FALLBACK_PATH"
+
+          if [ -n "${CM_PROVISIONING_PROFILE:-}" ]; then
+            echo "$CM_PROVISIONING_PROFILE" | base64 --decode > "$PROFILE_PATH"
+          elif [ -f "$FALLBACK_PROFILE_PATH" ]; then
+            cp "$FALLBACK_PROFILE_PATH" "$PROFILE_PATH"
+          else
+            echo "No provisioning profile available."
+            echo "Set CM_PROVISIONING_PROFILE as a Codemagic secret or commit $PROVISIONING_PROFILE_FALLBACK_PATH."
             exit 1
           fi
 
-          PROFILES_HOME="$HOME/Library/MobileDevice/Provisioning Profiles"
-          mkdir -p "$PROFILES_HOME"
-          cp "$PROFILE_PATH" "$PROFILES_HOME/"
-      - name: Set up code signing
+          security cms -D -i "$PROFILE_PATH" > /tmp/codemagic_profile.plist
+
+          PROFILE_APP_IDENTIFIER=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:application-identifier" /tmp/codemagic_profile.plist)
+          PROFILE_BUNDLE_ID="${PROFILE_APP_IDENTIFIER#*.}"
+          PROFILE_TEAM_ID=$(/usr/libexec/PlistBuddy -c "Print :TeamIdentifier:0" /tmp/codemagic_profile.plist)
+          PROFILE_GET_TASK_ALLOW=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:get-task-allow" /tmp/codemagic_profile.plist)
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c "Print :Name" /tmp/codemagic_profile.plist)
+
+          if [ "$PROFILE_BUNDLE_ID" != "$BUNDLE_ID" ]; then
+            echo "Provisioning profile bundle ID mismatch."
+            echo "Expected: $BUNDLE_ID"
+            echo "Found:    $PROFILE_BUNDLE_ID"
+            exit 1
+          fi
+
+          if [ "$PROFILE_TEAM_ID" != "$APPLE_TEAM_ID" ]; then
+            echo "Provisioning profile team ID mismatch."
+            echo "Expected: $APPLE_TEAM_ID"
+            echo "Found:    $PROFILE_TEAM_ID"
+            exit 1
+          fi
+
+          if [ "$PROFILE_GET_TASK_ALLOW" != "false" ]; then
+            echo "Provisioning profile is not suitable for App Store distribution because get-task-allow is $PROFILE_GET_TASK_ALLOW."
+            exit 1
+          fi
+
+          if /usr/libexec/PlistBuddy -c "Print :ProvisionedDevices" /tmp/codemagic_profile.plist >/dev/null 2>&1; then
+            echo "Provisioning profile contains ProvisionedDevices and is not an App Store profile."
+            exit 1
+          fi
+
+          if /usr/libexec/PlistBuddy -c "Print :ProvisionsAllDevices" /tmp/codemagic_profile.plist >/dev/null 2>&1; then
+            echo "Provisioning profile is not an App Store profile."
+            exit 1
+          fi
+
+          echo "Using provisioning profile '$PROFILE_NAME' for bundle ID '$PROFILE_BUNDLE_ID' and team '$PROFILE_TEAM_ID'."
+      - name: Import Apple Distribution certificate
         script: |
-          PROFILE_PATH="$CM_BUILD_DIR/$PROVISIONING_PROFILE_RELATIVE_PATH"
+          if [ -z "${CM_CERTIFICATE:-}" ]; then
+            echo "CM_CERTIFICATE is not set."
+            exit 1
+          fi
+
+          CERTIFICATE_PATH=/tmp/codemagic_distribution_certificate.p12
+          echo "$CM_CERTIFICATE" | base64 --decode > "$CERTIFICATE_PATH"
+
+          if [ -n "${CM_CERTIFICATE_PASSWORD:-}" ]; then
+            keychain add-certificates --certificate "$CERTIFICATE_PATH" --certificate-password "$CM_CERTIFICATE_PASSWORD"
+          else
+            keychain add-certificates --certificate "$CERTIFICATE_PATH"
+          fi
+      - name: Apply code signing settings
+        script: |
+          PROFILE_PATH="$HOME/Library/MobileDevice/Provisioning Profiles/${PROVISIONING_PROFILE_NAME}.mobileprovision"
           xcode-project use-profiles --profile "$PROFILE_PATH"
       - name: Build iOS IPA
         script: |
