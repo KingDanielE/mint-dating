@@ -2,6 +2,26 @@ import { Message } from "./data";
 
 const DEFAULT_TIMEOUT_MS = 15000;
 const CHAT_TIMEOUT_MS = 90000;
+const PHOTO_UPLOAD_TIMEOUT_MS = 90000;
+const CANONICAL_BACKEND_URL = "https://api-5l36d4wteq-zf.a.run.app";
+const LEGACY_BACKEND_URLS = new Map([
+  ["https://api-5l36d4wteq-uc.a.run.app", CANONICAL_BACKEND_URL]
+]);
+
+const extensionByMimeType: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/jpg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/heic": ".heic",
+  "image/heic-sequence": ".heic",
+  "image/heif": ".heif",
+  "image/heif-sequence": ".heif",
+  "image/dng": ".dng",
+  "image/x-adobe-dng": ".dng",
+  "image/x-dng": ".dng",
+  "application/dng": ".dng"
+};
 
 export type BackendUser = {
   userId: string;
@@ -71,6 +91,8 @@ export type PhotoUploadResponse = {
   fileName: string;
   mimeType: string;
   size: number;
+  mergedProfile?: Record<string, unknown>;
+  onboarding?: OnboardingState;
 };
 
 export type MatchDecisionState = "pending" | "approved" | "disapproved";
@@ -172,7 +194,95 @@ export type MatchDecisionResponse = {
 };
 
 function normalizeBaseUrl(baseUrl: string) {
-  return baseUrl.trim().replace(/\/+$/, "");
+  const normalized = baseUrl.trim().replace(/\/+$/, "");
+  return LEGACY_BACKEND_URLS.get(normalized) || normalized;
+}
+
+function parseJsonResponseText(text: string) {
+  if (!text) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+function buildUnexpectedResponseError(response: Response, text: string) {
+  const preview = text.trim().slice(0, 140);
+
+  if (preview.startsWith("<")) {
+    return new Error(
+      `The server returned HTML instead of JSON (status ${response.status}). Check that the app is using the latest backend URL.`
+    );
+  }
+
+  return new Error(preview || `Request failed with status ${response.status}`);
+}
+
+function inferMimeTypeFromUri(uri?: string | null) {
+  const normalized = (uri || "").split("?")[0].toLowerCase();
+
+  if (normalized.endsWith(".png")) {
+    return "image/png";
+  }
+
+  if (normalized.endsWith(".webp")) {
+    return "image/webp";
+  }
+
+  if (normalized.endsWith(".heic")) {
+    return "image/heic";
+  }
+
+  if (normalized.endsWith(".heif")) {
+    return "image/heif";
+  }
+
+  if (normalized.endsWith(".dng")) {
+    return "image/x-adobe-dng";
+  }
+
+  if (normalized.endsWith(".jpg") || normalized.endsWith(".jpeg")) {
+    return "image/jpeg";
+  }
+
+  return null;
+}
+
+function resolvePhotoMimeType(payload: {
+  uri: string;
+  fileName?: string | null;
+  mimeType?: string | null;
+}) {
+  const normalizedMimeType = payload.mimeType?.trim().toLowerCase() || null;
+  const inferredMimeType = inferMimeTypeFromUri(payload.fileName) || inferMimeTypeFromUri(payload.uri);
+
+  return (
+    (normalizedMimeType && extensionByMimeType[normalizedMimeType]
+      ? normalizedMimeType
+      : null) ||
+    inferredMimeType ||
+    "image/jpeg"
+  );
+}
+
+function resolvePhotoFileName(payload: {
+  uri: string;
+  fileName?: string | null;
+  mimeType?: string | null;
+}) {
+  const trimmedFileName = payload.fileName?.trim();
+
+  if (trimmedFileName) {
+    return trimmedFileName;
+  }
+
+  const mimeType = resolvePhotoMimeType(payload);
+  const extension = extensionByMimeType[mimeType] || ".jpg";
+  return `mint-profile-${Date.now()}${extension}`;
 }
 
 async function requestJson<T>(
@@ -194,10 +304,17 @@ async function requestJson<T>(
     });
 
     const text = await response.text();
-    const data = text ? JSON.parse(text) : null;
+    const data = parseJsonResponseText(text);
 
     if (!response.ok) {
-      throw new Error(data?.message || `Request failed with status ${response.status}`);
+      throw new Error(
+        (typeof data?.message === "string" && data.message) ||
+          buildUnexpectedResponseError(response, text).message
+      );
+    }
+
+    if (text && !data) {
+      throw buildUnexpectedResponseError(response, text);
     }
 
     return data as T;
@@ -297,29 +414,65 @@ export async function uploadProfilePhoto(
     uri: string;
     fileName?: string | null;
     mimeType?: string | null;
+    base64Data?: string | null;
   }
 ) {
-  const formData = new FormData();
-  formData.append("userId", payload.userId);
-  formData.append("photo", {
-    uri: payload.uri,
-    name: payload.fileName || `mint-profile-${Date.now()}.jpg`,
-    type: payload.mimeType || "image/jpeg"
-  } as never);
+  const resolvedFileName = resolvePhotoFileName(payload);
+  const resolvedMimeType = resolvePhotoMimeType(payload);
+  if (payload.uri) {
+    try {
+      const formData = new FormData();
+      formData.append("userId", payload.userId);
+      formData.append("photo", {
+        uri: payload.uri,
+        name: resolvedFileName,
+        type: resolvedMimeType
+      } as never);
 
-  const response = await fetch(`${normalizeBaseUrl(baseUrl)}/api/chat/photo`, {
-    method: "POST",
-    body: formData
-  });
+      const response = await fetch(`${normalizeBaseUrl(baseUrl)}/api/chat/photo`, {
+        method: "POST",
+        body: formData
+      });
 
-  const text = await response.text();
-  const data = text ? JSON.parse(text) : null;
+      const text = await response.text();
+      const data = parseJsonResponseText(text);
 
-  if (!response.ok) {
-    throw new Error(data?.message || `Request failed with status ${response.status}`);
+      if (!response.ok) {
+        throw new Error(
+          (typeof data?.message === "string" && data.message) ||
+            buildUnexpectedResponseError(response, text).message
+        );
+      }
+
+      if (text && !data) {
+        throw buildUnexpectedResponseError(response, text);
+      }
+
+      return data as PhotoUploadResponse;
+    } catch (error) {
+      if (!payload.base64Data?.trim()) {
+        throw error;
+      }
+    }
   }
 
-  return data as PhotoUploadResponse;
+  if (!payload.base64Data?.trim()) {
+    throw new Error("A photo file is required for upload.");
+  }
+
+  return requestJson<PhotoUploadResponse>(
+    `${normalizeBaseUrl(baseUrl)}/api/chat/photo`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        userId: payload.userId,
+        photoBase64: payload.base64Data.trim(),
+        fileName: resolvedFileName,
+        mimeType: resolvedMimeType
+      })
+    },
+    PHOTO_UPLOAD_TIMEOUT_MS
+  );
 }
 
 export async function syncMatchProfile(

@@ -1,4 +1,4 @@
-export type Screen = "welcome" | "auth" | "onboarding" | "chat" | "matches" | "profile" | "about";
+export type Screen = "welcome" | "auth" | "onboarding" | "chat" | "matches" | "profile" | "about" | "terms" | "privacy";
 export type AuthMode = "login" | "signup";
 export type Gender = "male" | "female" | "";
 
@@ -33,12 +33,12 @@ export type OnboardingData = {
 };
 
 export const COLORS = {
-  mint50: "#f0fdfa",
-  mint100: "#ccfbf1",
-  mint200: "#99f6e4",
-  mint500: "#14b8a6",
-  mint600: "#0d9488",
-  mint700: "#0f766e",
+  mint50: "#f1f7f3",
+  mint100: "#B7D9BF",
+  mint200: "#A3C9AE",
+  mint500: "#549A67",
+  mint600: "#3A874F",
+  mint700: "#2F6E40",
   slate50: "#f8fafc",
   slate100: "#f1f5f9",
   slate200: "#e2e8f0",

@@ -22,5 +22,5 @@ Then scan the QR code in Expo Go.
 The default backend URL in the app is:
 
 ```text
-https://api-5l36d4wteq-uc.a.run.app
+https://api-5l36d4wteq-zf.a.run.app
 ```

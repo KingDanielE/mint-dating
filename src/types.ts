@@ -108,6 +108,8 @@ export type PhotoUploadResponse = {
   fileName: string;
   mimeType: string;
   size: number;
+  mergedProfile?: Record<string, unknown>;
+  onboarding?: OnboardingState;
 };
 
 export type SavedSession = {

@@ -1,18 +1,30 @@
 {
   "cli": {
     "version": ">= 18.5.0",
-    "appVersionSource": "remote"
+    "appVersionSource": "local"
   },
   "build": {
     "development": {
+      "node": "20.19.4",
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EAS_BUILD_DISABLE_NPM_CACHE": "1"
+      }
     },
     "preview": {
-      "distribution": "internal"
+      "node": "20.19.4",
+      "distribution": "internal",
+      "env": {
+        "EAS_BUILD_DISABLE_NPM_CACHE": "1"
+      }
     },
     "production": {
-      "autoIncrement": true
+      "node": "20.19.4",
+      "autoIncrement": false,
+      "env": {
+        "EAS_BUILD_DISABLE_NPM_CACHE": "1"
+      }
     }
   },
   "submit": {

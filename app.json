@@ -2,22 +2,49 @@
   "expo": {
     "name": "Mint Dating Frontend3",
     "slug": "mint-dating-frontend3",
-    "version": "1.0.0",
+    "version": "1.0.2",
+    "icon": "./assets/branding/mint-icon.png",
     "orientation": "portrait",
+    "splash": {
+      "image": "./assets/branding/mint-wordmark.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
     "userInterfaceStyle": "light",
     "assetBundlePatterns": [
       "**/*"
     ],
+    "plugins": [
+      [
+        "expo-dev-client",
+        {
+          "launchMode": "most-recent"
+        }
+      ]
+    ],
     "android": {
       "edgeToEdgeEnabled": true,
-      "package": "com.mintdating.frontend3"
+      "package": "com.mintdating.frontend3",
+      "versionCode": 11,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/branding/mint-icon.png",
+        "backgroundColor": "#ffffff"
+      }
     },
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "favicon": "./assets/branding/mint-icon.png"
     },
     "extra": {
       "eas": {
         "projectId": "4ca499a3-f5f3-46fe-b3ac-46c341c508ec"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.mintdating.frontend3",
+      "buildNumber": "11",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
       }
     }
   }

@@ -1,5 +1,10 @@
-import * as ImagePicker from "expo-image-picker";
+﻿import * as ImagePicker from "expo-image-picker";
+import { Image as ExpoImage } from "expo-image";
+import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { StatusBar } from "expo-status-bar";
+import Ionicons from "expo/node_modules/@expo/vector-icons/Ionicons";
+import MaterialCommunityIcons from "expo/node_modules/@expo/vector-icons/MaterialCommunityIcons";
+import MaterialIcons from "expo/node_modules/@expo/vector-icons/MaterialIcons";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -80,17 +85,157 @@ const EMPTY_MATCHES: MatchesPageResponse = {
 };
 
 const ENV_BACKEND_URL = process.env.EXPO_PUBLIC_API_URL?.trim() || "";
-const DEFAULT_BACKEND_URL = ENV_BACKEND_URL || "https://api-5l36d4wteq-uc.a.run.app";
+const DEFAULT_BACKEND_URL = ENV_BACKEND_URL || "https://api-5l36d4wteq-zf.a.run.app";
+const LEGACY_BACKEND_URLS = new Map([["https://api-5l36d4wteq-uc.a.run.app", DEFAULT_BACKEND_URL]]);
 const DEFAULT_PROFILE_IMAGE = "https://picsum.photos/seed/mint-me/1000/800";
+const PROFILE_PHOTO_MAX_DIMENSION = 1400;
+const PROFILE_PHOTO_UPLOAD_QUALITY = 0.82;
 const MAX_HOBBIES = 20;
 const FEEDBACK_FORM_URL =
   "https://docs.google.com/forms/d/e/1FAIpQLScOzMY07X3eBh6Lc34Ol8WOzFvLKswfBZJ8Z05IKhu72HqsXg/viewform?usp=publish-editor";
+const TERMS_LAST_UPDATED = "April 19, 2026";
+const PRIVACY_LAST_UPDATED = "April 19, 2026";
+const TERMS_SECTIONS = [
+  {
+    title: "ACCEPTANCE OF THESE TERMS",
+    body:
+      "By creating an account, accessing, or using Mint Dating (\"Mint\"), you agree to these Terms and Conditions and any in-app rules or policies made available to you. If you do not agree, do not use the service."
+  },
+  {
+    title: "ELIGIBILITY",
+    body:
+      "You must be at least 18 years old and legally allowed to use a dating service where you live. You may only create an account for yourself, and you may not use Mint on behalf of anyone else."
+  },
+  {
+    title: "YOUR ACCOUNT",
+    body:
+      "You agree to provide accurate information, keep your login details secure, and keep your account reasonably up to date. You are responsible for activity that happens through your account until you report unauthorized access."
+  },
+  {
+    title: "PROFILES, PHOTOS, AND CONTENT",
+    body:
+      "You are responsible for the text, photos, prompts, and other content you upload or send through Mint. Do not post anything false, deceptive, abusive, sexually exploitative, illegal, infringing, or invasive of another person's privacy. By uploading content, you allow Mint to store, display, and process it as needed to operate and improve the service."
+  },
+  {
+    title: "ACCEPTABLE USE",
+    body:
+      "You may not harass, threaten, impersonate, scam, spam, scrape, reverse engineer, or interfere with Mint. You also may not use the app to collect personal data from others, advertise unrelated services, or manipulate matching results."
+  },
+  {
+    title: "MATCHING, CHAT, AND AI FEATURES",
+    body:
+      "Mint may use your onboarding answers, chats, profile details, photos, and match feedback to personalize your experience, improve compatibility suggestions, and generate AI-assisted summaries or prompts. These features are meant to assist the experience, but they are not guaranteed to be accurate, complete, or successful."
+  },
+  {
+    title: "MATCH APPROVALS AND OFF-PLATFORM CONTACT",
+    body:
+      "Contact details are intended to be shared only after the relevant product flow unlocks them, including mutual approval where applicable. If you choose to interact off-platform or meet in person, you do so at your own risk, and Mint is not responsible for the conduct of other users in those interactions."
+  },
+  {
+    title: "SAFETY",
+    body:
+      "Use common sense and caution when speaking with or meeting anyone from Mint. Never send money, financial credentials, or sensitive identity documents to someone you met through the service. If a user behaves fraudulently, abusively, or dangerously, stop engaging and report them through any support or feedback channel Mint makes available."
+  },
+  {
+    title: "PRIVACY AND DATA USE",
+    body:
+      "Mint processes personal information to authenticate users, store profiles, support messaging and matching, improve recommendations, maintain security, and operate the app. By using Mint, you consent to that processing as part of the normal operation of the service."
+  },
+  {
+    title: "SUSPENSION OR TERMINATION",
+    body:
+      "Mint may suspend, restrict, or terminate accounts that violate these terms, create safety risks, or harm the service or other users. You may stop using Mint at any time, but Mint may retain records when reasonably necessary for legal, security, operational, or abuse-prevention reasons."
+  },
+  {
+    title: "DISCLAIMERS AND LIMITS",
+    body:
+      "Mint is provided on an \"as is\" and \"as available\" basis. We do not guarantee matches, responses, uninterrupted availability, or that every user will behave honestly. To the fullest extent allowed by law, Mint is not liable for indirect, incidental, special, consequential, or relationship-related losses arising from your use of the service."
+  },
+  {
+    title: "CHANGES TO THESE TERMS",
+    body:
+      "Mint may update these Terms and Conditions from time to time. When that happens, the updated version will apply from the date it is posted in the app. If you continue using Mint after a change, you agree to the revised terms."
+  }
+];
+const PRIVACY_SECTIONS = [
+  {
+    title: "INTRODUCTION",
+    body:
+      "This Privacy Policy explains how Mint Dating (\"Mint\", \"we\", \"us\", or \"our\") collects, uses, stores, and shares information when you use the Mint app, website, or related services.\n\nBy creating an account or using Mint, you acknowledge that your information will be handled as described in this Privacy Policy."
+  },
+  {
+    title: "INFORMATION WE COLLECT",
+    body:
+      "We may collect the following categories of information:\n\n1. Account information\nThis may include your email address, phone number, country code, login credentials, and account identifiers.\n\n2. Profile and onboarding information\nThis may include information you choose to provide about yourself, such as your name, age or date of birth, gender, city, country, languages, occupation, religion or values, hobbies, preferences, relationship goals, and other profile details.\n\n3. Photos and uploaded content\nThis includes profile photos and any other content, text, or materials you upload or submit through Mint.\n\n4. Messages and interaction data\nThis includes messages you send through Mint, your conversations with Mint's AI-assisted features, and match decisions such as approvals, disapprovals, unmatches, and related feedback.\n\n5. Usage and technical information\nWe may collect technical and usage information needed to operate and secure the service, such as app activity, timestamps, device or session identifiers, diagnostic information, and log data."
+  },
+  {
+    title: "HOW WE USE INFORMATION",
+    body:
+      "We may use your information to:\n\n- create and maintain your account\n- authenticate you and keep you signed in\n- build and display your profile\n- support onboarding, matching, and messaging\n- personalize recommendations and compatibility suggestions\n- generate AI-assisted summaries, prompts, and other product features\n- improve the quality, relevance, and safety of the service\n- detect abuse, fraud, unauthorized access, or policy violations\n- respond to support requests, feedback, and operational issues\n- comply with legal obligations and enforce our Terms and Conditions"
+  },
+  {
+    title: "HOW PROFILES AND MATCHING WORK",
+    body:
+      "Mint uses the information you provide, including onboarding answers, profile details, conversations, photos, and match feedback, to help determine compatibility and improve future match suggestions. Some of this information may be shown to other users where that is part of the product experience."
+  },
+  {
+    title: "AI-ASSISTED FEATURES",
+    body:
+      "Mint may use AI-assisted tools to analyze profile details, chats, and match feedback in order to generate summaries, suggestions, compatibility insights, prompts, and other app features. These tools are used to support the Mint experience and improve personalization, but they may not always be accurate or complete."
+  },
+  {
+    title: "WHEN WE SHARE INFORMATION",
+    body:
+      "We may share information in the following situations:\n\n1. With other users\nInformation from your profile may be shown to other users as part of the matching and introduction process. If the product flow allows contact details to be shared after mutual approval or another unlocking step, those details may then become visible as part of that experience.\n\n2. With service providers\nWe may share information with vendors, contractors, hosting providers, storage providers, analytics providers, communications providers, and similar service providers who help us operate Mint.\n\n3. For legal or safety reasons\nWe may disclose information if we believe it is reasonably necessary to comply with the law, respond to lawful requests, protect users, investigate abuse, enforce our terms, or defend the rights, property, or safety of Mint or others.\n\n4. Business transfers\nIf Mint is involved in a merger, acquisition, financing, restructuring, sale of assets, or similar transaction, your information may be transferred as part of that process."
+  },
+  {
+    title: "DATA RETENTION",
+    body:
+      "We keep information for as long as reasonably necessary to operate the service, maintain account functionality, improve matching, resolve disputes, enforce our agreements, and comply with legal, security, or recordkeeping obligations. We may retain some information after an account is closed where retention is reasonably necessary for these purposes."
+  },
+  {
+    title: "YOUR CHOICES",
+    body:
+      "You can choose what profile information you provide, update certain information in the app, and stop using Mint at any time. If Mint makes account deletion or data access requests available, we may use reasonable steps to verify your identity before acting on those requests.\n\nDepending on where you live, you may also have legal rights regarding your personal information, such as rights to access, correct, delete, or restrict certain uses of your data, subject to applicable law."
+  },
+  {
+    title: "CHILDREN",
+    body:
+      "Mint is not intended for anyone under 18 years old, and we do not knowingly allow minors to use the service."
+  },
+  {
+    title: "SECURITY",
+    body:
+      "We use reasonable administrative, technical, and organizational measures to help protect personal information. However, no system can be guaranteed to be completely secure, and we cannot promise absolute security."
+  },
+  {
+    title: "INTERNATIONAL PROCESSING",
+    body:
+      "Your information may be processed or stored in countries other than the one where you live, depending on how Mint and its service providers operate. By using Mint, you understand that your information may be transferred and processed across borders where allowed by law."
+  },
+  {
+    title: "CHANGES TO THIS PRIVACY POLICY",
+    body:
+      "We may update this Privacy Policy from time to time. When we do, the updated version will apply from the date it is posted or otherwise made available through Mint. Your continued use of Mint after an update means the revised Privacy Policy will apply."
+  },
+  {
+    title: "CONTACT",
+    body:
+      "If you have privacy questions or requests related to Mint, contact us through the support, feedback, or other contact channel made available within the Mint product experience."
+  }
+];
 
 function resolveBackendUrl(candidate?: string | null) {
   const trimmedCandidate = candidate?.trim();
 
   if (!trimmedCandidate) {
     return DEFAULT_BACKEND_URL;
+  }
+
+  const migratedBackendUrl = LEGACY_BACKEND_URLS.get(trimmedCandidate);
+
+  if (migratedBackendUrl) {
+    return migratedBackendUrl;
   }
 
   if (
@@ -103,6 +248,54 @@ function resolveBackendUrl(candidate?: string | null) {
   }
 
   return trimmedCandidate;
+}
+
+async function prepareProfilePhotoForUpload(asset: ImagePicker.ImagePickerAsset) {
+  const width = Number(asset.width) || null;
+  const height = Number(asset.height) || null;
+  const maxDimension = width && height ? Math.max(width, height) : null;
+  const resizeAction =
+    maxDimension && maxDimension > PROFILE_PHOTO_MAX_DIMENSION
+      ? width && height && width >= height
+        ? [{ resize: { width: PROFILE_PHOTO_MAX_DIMENSION } }]
+        : [{ resize: { height: PROFILE_PHOTO_MAX_DIMENSION } }]
+      : [];
+  const manipulated = await manipulateAsync(asset.uri, resizeAction, {
+    compress: PROFILE_PHOTO_UPLOAD_QUALITY,
+    format: SaveFormat.JPEG,
+    base64: false
+  });
+
+  return {
+    uri: manipulated.uri,
+    fileName: `mint-profile-${Date.now()}.jpg`,
+    mimeType: "image/jpeg",
+    getBase64Data: async () => {
+      const base64Version = await manipulateAsync(asset.uri, resizeAction, {
+        compress: PROFILE_PHOTO_UPLOAD_QUALITY,
+        format: SaveFormat.JPEG,
+        base64: true
+      });
+      const base64Data = base64Version.base64?.trim();
+
+      if (!base64Data) {
+        throw new Error("We couldn't prepare that photo upload. Please try again.");
+      }
+
+      return base64Data;
+    }
+  };
+}
+
+function shouldRetryProfilePhotoUploadWithBase64(error: unknown) {
+  const message = toErrorMessage(error).trim().toLowerCase();
+
+  return (
+    message.includes("couldn't read that photo upload") ||
+    message.includes("couldnt read that photo upload") ||
+    message.includes("unexpected end of form") ||
+    message.includes("profile photo file is required")
+  );
 }
 
 const HOBBY_GROUPS: Record<string, string[]> = {
@@ -386,6 +579,7 @@ function migrateInitialMessages(messages?: ChatHistoryMessage[] | null) {
     return messages;
   }
 
+
   return [
     {
       ...firstMessage,
@@ -416,8 +610,11 @@ function DismissKeyboard({ children }: { children: React.ReactNode }) {
 function Wordmark() {
   return (
     <View style={styles.wordmark}>
-      <Text style={styles.wordmarkTitle}>MINT</Text>
-      <Text style={styles.wordmarkSubtitle}>FRESH DATING EXPERIENCE</Text>
+      <Image
+        source={require("../../assets/branding/mint-wordmark.png")}
+        style={styles.wordmarkImage}
+        resizeMode="contain"
+      />
     </View>
   );
 }
@@ -485,7 +682,15 @@ function LoadingScreen({ title, subtitle }: { title: string; subtitle: string })
   );
 }
 
-function WelcomeScreen({ onSelect }: { onSelect: (mode: AuthMode) => void }) {
+function WelcomeScreen({
+  onSelect,
+  onOpenTerms,
+  onOpenPrivacy
+}: {
+  onSelect: (mode: AuthMode) => void;
+  onOpenTerms: () => void;
+  onOpenPrivacy: () => void;
+}) {
   return (
     <View style={styles.fill}>
       <ImageBackground source={{ uri: "https://picsum.photos/seed/mint-welcome/1200/2000" }} style={styles.fill}>
@@ -497,7 +702,16 @@ function WelcomeScreen({ onSelect }: { onSelect: (mode: AuthMode) => void }) {
             <Button label="Create Account" onPress={() => onSelect("signup")} />
             <View style={{ height: 12 }} />
             <Button label="Log In" onPress={() => onSelect("login")} tone="secondary" />
-            <Text style={styles.helperText}>By continuing, you agree to our Terms and Privacy Policy.</Text>
+            <Text style={styles.helperText}>By continuing, you agree to Mint's</Text>
+            <View style={localStyles.welcomeLegalRow}>
+              <Pressable accessibilityRole="link" hitSlop={8} onPress={onOpenTerms}>
+                <Text style={localStyles.welcomeLegalLink}>Terms and Conditions</Text>
+              </Pressable>
+              <Text style={localStyles.welcomeLegalSeparator}>and</Text>
+              <Pressable accessibilityRole="link" hitSlop={8} onPress={onOpenPrivacy}>
+                <Text style={localStyles.welcomeLegalLink}>Privacy Policy</Text>
+              </Pressable>
+            </View>
           </View>
         </SafeAreaView>
       </ImageBackground>
@@ -510,7 +724,8 @@ function AuthScreen({
   initialBackendUrl,
   initialCca2,
   busy,
-  onSubmit
+  onSubmit,
+  onOpenTerms
 }: {
   initialMode: AuthMode;
   initialBackendUrl: string;
@@ -524,16 +739,15 @@ function AuthScreen({
     phoneNumber: string;
     password: string;
   }) => void;
+  onOpenTerms: () => void;
 }) {
   const [mode, setMode] = useState<AuthMode>(initialMode);
-  const [backendUrl, setBackendUrl] = useState(initialBackendUrl);
   const [email, setEmail] = useState("");
   const [cca2, setCca2] = useState(initialCca2 || "IL");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
 
   useEffect(() => setMode(initialMode), [initialMode]);
-  useEffect(() => setBackendUrl(initialBackendUrl), [initialBackendUrl]);
   useEffect(() => setCca2(initialCca2 || "IL"), [initialCca2]);
 
   return (
@@ -545,20 +759,12 @@ function AuthScreen({
               <Wordmark />
               <View style={[styles.card, { marginTop: 24 }]}>
                 <Text style={styles.title}>{mode === "login" ? "Welcome back" : "Create your account"}</Text>
-                <Text style={styles.subtitle}>Connect to your running Mint backend, then sign in with real phone auth.</Text>
+                <Text style={styles.subtitle}>
+                  {mode === "login"
+                    ? "Sign in to continue your conversations and matches."
+                    : "Set up your Mint account to start onboarding."}
+                </Text>
                 <View style={styles.stack}>
-                  <View style={styles.inputWrap}>
-                    <Text style={styles.inputPrefix}>BE</Text>
-                    <TextInput
-                      value={backendUrl}
-                      onChangeText={setBackendUrl}
-                      placeholder={DEFAULT_BACKEND_URL}
-                      placeholderTextColor={COLORS.slate400}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      style={styles.input}
-                    />
-                  </View>
                   {mode === "signup" ? (
                     <View style={styles.inputWrap}>
                       <Text style={styles.inputPrefix}>EM</Text>
@@ -615,8 +821,17 @@ function AuthScreen({
                 <Button
                   label={busy ? "Connecting..." : mode === "login" ? "Log In" : "Sign Up"}
                   disabled={busy}
-                  onPress={() => onSubmit({ mode, backendUrl, email, cca2, phoneNumber, password })}
+                  onPress={() => onSubmit({ mode, backendUrl: initialBackendUrl, email, cca2, phoneNumber, password })}
                 />
+                {mode === "signup" ? (
+                  <Text style={localStyles.authTermsNote}>
+                    By signing up, you agree to Mint's{" "}
+                    <Text style={localStyles.authTermsLink} onPress={onOpenTerms}>
+                      Terms and Conditions
+                    </Text>
+                    .
+                  </Text>
+                ) : null}
                 <Pressable
                   onPress={() => {
                     animate();
@@ -1031,7 +1246,13 @@ function MatchesScreen({
       <Background>
         <SafeAreaView style={styles.safe}>
           <View style={styles.hero}>
-            <Image source={{ uri: imageUrl }} style={styles.heroImage} />
+            <ExpoImage
+              source={{ uri: imageUrl }}
+              style={styles.heroImage}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              transition={100}
+            />
             <View style={styles.heroDark} />
             <Pressable style={styles.heroClose} onPress={onBackToList}>
               <Text style={styles.heroCloseText}>x</Text>
@@ -1137,7 +1358,13 @@ function MatchesScreen({
                     onPress={() => onSelectMatch(match.matchId)}
                   >
                     <View style={styles.matchImagePane}>
-                      <Image source={{ uri: preview.profilePhotoUrl || DEFAULT_PROFILE_IMAGE }} style={styles.matchImage} />
+                      <ExpoImage
+                        source={{ uri: preview.profilePhotoUrl || DEFAULT_PROFILE_IMAGE }}
+                        style={styles.matchImage}
+                        contentFit="cover"
+                        cachePolicy="memory-disk"
+                        transition={100}
+                      />
                     </View>
                     <View style={styles.matchBody}>
                       <View style={localStyles.listBadgeRow}>
@@ -1230,7 +1457,9 @@ function buildMatchQuickFacts(profile: Record<string, unknown>) {
     getStringValue(profile, "spiritualityImportance")
   ]
     .filter(Boolean)
-    .join(" • ");
+    .join(" | ");
+  const jewishValues = getStringArray(profile.jewishValues).slice(0, 3).join(", ");
+  const religiousValues = [faithAndValues, jewishValues].filter(Boolean).join(" | ");
 
   return [
     {
@@ -1241,7 +1470,7 @@ function buildMatchQuickFacts(profile: Record<string, unknown>) {
     },
     {
       label: "Religious values",
-      value: normalizeProfileNarration(faithAndValues)
+      value: normalizeProfileNarration(religiousValues)
     },
     {
       label: "Relationship goal",
@@ -1287,6 +1516,7 @@ function buildLearnedProfileDetails(
     formatProfileLine("Judaism", getStringValue(profile, "faithOrCulture")),
     formatProfileLine("Religious level", getStringValue(profile, "religiousLevel")),
     formatProfileLine("Spiritual importance", getStringValue(profile, "spiritualityImportance")),
+    formatProfileListLine("Jewish values", getStringArray(profile.jewishValues)),
     formatProfileLine("Learning framework", getStringValue(profile, "jewishLearningFramework")),
     formatProfileLine("Learning institution", getStringValue(profile, "jewishLearningInstitution")),
     formatProfileLine("Learning duration", getStringValue(profile, "jewishLearningDuration")),
@@ -1323,6 +1553,7 @@ function buildLearnedProfileDetails(
     interests: getUniqueTags(getStringArray(profile.interests)).slice(0, 16),
     valueTags: getUniqueTags(
       getStringArray(profile.values),
+      getStringArray(profile.jewishValues),
       getStringArray(profile.personalityTraits),
       getStringArray(profile.partnerTraits)
     ).slice(0, 12)
@@ -1334,7 +1565,6 @@ function ProfileScreen({
   profileSummary,
   onboarding,
   uploading,
-  backendUrl,
   onUploadPhoto,
   onLogout
 }: {
@@ -1342,7 +1572,6 @@ function ProfileScreen({
   profileSummary: string | null;
   onboarding: OnboardingState;
   uploading: boolean;
-  backendUrl: string;
   onUploadPhoto: () => void;
   onLogout: () => void;
 }) {
@@ -1368,7 +1597,14 @@ function ProfileScreen({
       <SafeAreaView style={styles.safe}>
         <ScrollView style={styles.fill} showsVerticalScrollIndicator={false}>
           <View style={styles.profileHero}>
-            <Image source={{ uri: photoUrl }} style={styles.heroImage} />
+            <ExpoImage
+              key={photoUrl}
+              source={{ uri: photoUrl }}
+              style={styles.heroImage}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              transition={100}
+            />
             <View style={styles.profileShade} />
             <Pressable style={styles.camera} onPress={onUploadPhoto} disabled={uploading}>
               {uploading ? <ActivityIndicator size="small" color={COLORS.mint600} /> : <Text style={styles.cameraText}>PHOTO</Text>}
@@ -1376,14 +1612,14 @@ function ProfileScreen({
           </View>
           <View style={styles.profileCard}>
             <View style={styles.topRow}>
-              <View>
+              <View style={styles.profileHeaderBlock}>
                 <Text style={styles.profileName}>
                   {name}, {age}
                 </Text>
+                <View style={[styles.readiness, styles.profileReadinessUnderName]}>
+                  <Text style={styles.readinessText}>{onboarding.readinessScore}% Ready</Text>
+                </View>
                 <Text style={styles.profileLocation}>{city}</Text>
-              </View>
-              <View style={styles.readiness}>
-                <Text style={styles.readinessText}>{onboarding.readinessScore}% Ready</Text>
               </View>
             </View>
             <Text style={styles.sectionLabel}>MINT'S NOTES</Text>
@@ -1430,14 +1666,6 @@ function ProfileScreen({
               </>
             ) : null}
             <View style={{ gap: 12 }}>
-              <View style={styles.settingRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={localStyles.settingsTitle}>Backend URL</Text>
-                  <Text numberOfLines={1} style={localStyles.settingsValue}>
-                    {backendUrl || "Not set"}
-                  </Text>
-                </View>
-              </View>
               <Pressable style={styles.logoutRow} onPress={onLogout}>
                 <Text style={styles.logoutText}>Logout</Text>
               </Pressable>
@@ -1449,7 +1677,13 @@ function ProfileScreen({
   );
 }
 
-function AboutScreen() {
+function AboutScreen({
+  onOpenTerms,
+  onOpenPrivacy
+}: {
+  onOpenTerms: () => void;
+  onOpenPrivacy: () => void;
+}) {
   async function handleOpenFeedbackForm() {
     try {
       await Linking.openURL(FEEDBACK_FORM_URL);
@@ -1530,6 +1764,26 @@ function AboutScreen() {
               </View>
             ))}
             <View style={localStyles.aboutFeedbackCard}>
+              <Text style={styles.sectionLabel}>TERMS + CONDITIONS</Text>
+              <Text style={localStyles.aboutSectionBody}>
+                Read the rules, responsibilities, and service limits that apply when you use Mint.
+              </Text>
+              <Pressable style={localStyles.aboutFeedbackButton} onPress={onOpenTerms}>
+                <Text style={localStyles.aboutFeedbackButtonText}>See terms and conditions</Text>
+              </Pressable>
+              <Text style={localStyles.aboutFeedbackCaption}>This opens the in-app terms page.</Text>
+            </View>
+            <View style={localStyles.aboutFeedbackCard}>
+              <Text style={styles.sectionLabel}>PRIVACY POLICY</Text>
+              <Text style={localStyles.aboutSectionBody}>
+                Read how Mint collects, uses, stores, and shares account, profile, chat, and matching data.
+              </Text>
+              <Pressable style={localStyles.aboutFeedbackButton} onPress={onOpenPrivacy}>
+                <Text style={localStyles.aboutFeedbackButtonText}>See privacy policy</Text>
+              </Pressable>
+              <Text style={localStyles.aboutFeedbackCaption}>This opens the in-app privacy page.</Text>
+            </View>
+            <View style={localStyles.aboutFeedbackCard}>
               <Text style={styles.sectionLabel}>USER FEEDBACK</Text>
               <Text style={localStyles.aboutSectionBody}>
                 We would love to hear your feedback about the experience, any bugs you notice, or ideas for improving
@@ -1540,6 +1794,95 @@ function AboutScreen() {
               </Pressable>
               <Text style={localStyles.aboutFeedbackCaption}>This opens a Google Form in your browser.</Text>
             </View>
+          </ScrollView>
+        </View>
+      </SafeAreaView>
+    </Background>
+  );
+}
+
+function TermsScreen({ onBack }: { onBack: () => void }) {
+  return (
+    <Background>
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.pagePad}>
+          <View style={localStyles.termsHeaderRow}>
+            <Pressable style={[styles.backButton, localStyles.termsBackButton]} onPress={onBack}>
+              <Text style={styles.backButtonText}>{"<"}</Text>
+            </Pressable>
+            <View style={[styles.panelHeader, localStyles.termsHeaderPanel]}>
+              <View style={styles.panelBadge}>
+                <Text style={styles.panelBadgeText}>TC</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.panelTitle}>Terms and Conditions</Text>
+                <Text style={styles.panelSubtitle}>Last updated {TERMS_LAST_UPDATED}</Text>
+              </View>
+            </View>
+          </View>
+          <ScrollView
+            style={{ marginTop: 14 }}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 18 }}
+          >
+            <View style={localStyles.termsIntroCard}>
+              <Text style={localStyles.termsIntroTitle}>Using Mint means playing by clear rules.</Text>
+              <Text style={localStyles.aboutSectionBody}>
+                These Terms and Conditions explain the core expectations for using Mint Dating, including account
+                eligibility, acceptable behavior, AI-assisted features, safety expectations, and the limits of the
+                service.
+              </Text>
+            </View>
+            {TERMS_SECTIONS.map((section) => (
+              <View key={section.title} style={localStyles.aboutSectionCard}>
+                <Text style={styles.sectionLabel}>{section.title}</Text>
+                <Text style={localStyles.aboutSectionBody}>{section.body}</Text>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      </SafeAreaView>
+    </Background>
+  );
+}
+
+function PrivacyScreen({ onBack }: { onBack: () => void }) {
+  return (
+    <Background>
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.pagePad}>
+          <View style={localStyles.termsHeaderRow}>
+            <Pressable style={[styles.backButton, localStyles.termsBackButton]} onPress={onBack}>
+              <Text style={styles.backButtonText}>{"<"}</Text>
+            </Pressable>
+            <View style={[styles.panelHeader, localStyles.termsHeaderPanel]}>
+              <View style={styles.panelBadge}>
+                <Text style={styles.panelBadgeText}>PP</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.panelTitle}>Privacy Policy</Text>
+                <Text style={styles.panelSubtitle}>Last updated {PRIVACY_LAST_UPDATED}</Text>
+              </View>
+            </View>
+          </View>
+          <ScrollView
+            style={{ marginTop: 14 }}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 18 }}
+          >
+            <View style={localStyles.termsIntroCard}>
+              <Text style={localStyles.termsIntroTitle}>Privacy should be readable, not hidden.</Text>
+              <Text style={localStyles.aboutSectionBody}>
+                This page explains what Mint collects, how it supports matching and messaging, where AI-assisted
+                features fit in, and the main ways information may be shared, retained, and protected.
+              </Text>
+            </View>
+            {PRIVACY_SECTIONS.map((section) => (
+              <View key={section.title} style={localStyles.aboutSectionCard}>
+                <Text style={styles.sectionLabel}>{section.title}</Text>
+                <Text style={localStyles.aboutSectionBody}>{section.body}</Text>
+              </View>
+            ))}
           </ScrollView>
         </View>
       </SafeAreaView>
@@ -1569,7 +1912,33 @@ function BottomNav({
         return (
           <Pressable key={item.key} style={styles.navItem} onPress={() => onSelect(item.key)}>
             <View style={[styles.navBadge, active ? styles.navBadgeActive : null]}>
-              <Text style={[styles.navBadgeText, active ? styles.navBadgeTextActive : null]}>{item.badge}</Text>
+              {item.key === "chat" ? (
+                <Ionicons
+                  name="chatbubble-outline"
+                  size={18}
+                  color={active ? COLORS.mint600 : COLORS.slate500}
+                />
+              ) : item.key === "matches" ? (
+                <MaterialCommunityIcons
+                  name="cards-playing-heart-multiple-outline"
+                  size={18}
+                  color={active ? COLORS.mint600 : COLORS.slate500}
+                />
+              ) : item.key === "profile" ? (
+                <MaterialIcons
+                  name="person"
+                  size={18}
+                  color={active ? COLORS.mint600 : COLORS.slate500}
+                />
+              ) : item.key === "about" ? (
+                <MaterialIcons
+                  name="info-outline"
+                  size={18}
+                  color={active ? COLORS.mint600 : COLORS.slate500}
+                />
+              ) : (
+                <Text style={[styles.navBadgeText, active ? styles.navBadgeTextActive : null]}>{item.badge}</Text>
+              )}
             </View>
             <Text style={[styles.navLabel, active ? styles.navLabelActive : null]}>{item.label}</Text>
           </Pressable>
@@ -1582,6 +1951,8 @@ function BottomNav({
 export default function Frontend3App() {
   const [isRestoring, setIsRestoring] = useState(true);
   const [screen, setScreen] = useState<Screen>("welcome");
+  const [termsReturnScreen, setTermsReturnScreen] = useState<Exclude<Screen, "terms">>("about");
+  const [privacyReturnScreen, setPrivacyReturnScreen] = useState<Exclude<Screen, "privacy">>("about");
   const [isChatKeyboardVisible, setIsChatKeyboardVisible] = useState(false);
   const [initialAuthMode, setInitialAuthMode] = useState<AuthMode>("login");
   const [backendUrl, setBackendUrl] = useState(DEFAULT_BACKEND_URL);
@@ -1735,6 +2106,22 @@ export default function Frontend3App() {
     [matchesPage]
   );
 
+  function openTerms(returnScreen: Exclude<Screen, "terms">) {
+    animate();
+    setTermsReturnScreen(returnScreen);
+    setScreen("terms");
+    setError(null);
+    setIsChatKeyboardVisible(false);
+  }
+
+  function openPrivacy(returnScreen: Exclude<Screen, "privacy">) {
+    animate();
+    setPrivacyReturnScreen(returnScreen);
+    setScreen("privacy");
+    setError(null);
+    setIsChatKeyboardVisible(false);
+  }
+
   useEffect(() => {
     if (!authState) {
       return;
@@ -1847,7 +2234,7 @@ export default function Frontend3App() {
     const normalizedCca2 = payload.cca2.trim().toUpperCase();
 
     if (!trimmedBackendUrl) {
-      setError("Backend URL is required.");
+      setError("The app is not configured correctly. Please try again later.");
       return;
     }
 
@@ -2050,7 +2437,7 @@ export default function Frontend3App() {
 
   async function handleUploadPhoto() {
     if (!authState || !backendUrl.trim()) {
-      setError("You need to be signed in with a backend URL before uploading a photo.");
+      setError("You need to be signed in before uploading a photo.");
       return;
     }
 
@@ -2067,9 +2454,9 @@ export default function Frontend3App() {
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [4, 5],
-        quality: 0.85
+        allowsEditing: false,
+        quality: 1,
+        base64: false
       });
 
       if (result.canceled || !result.assets.length) {
@@ -2077,12 +2464,37 @@ export default function Frontend3App() {
       }
 
       const asset = result.assets[0];
-      const upload = await uploadProfilePhoto(backendUrl, {
-        userId: authState.userId,
-        uri: asset.uri,
-        fileName: asset.fileName,
-        mimeType: asset.mimeType
-      });
+      const preparedPhoto = await prepareProfilePhotoForUpload(asset);
+      let upload;
+
+      try {
+        upload = await uploadProfilePhoto(backendUrl, {
+          userId: authState.userId,
+          uri: preparedPhoto.uri,
+          fileName: preparedPhoto.fileName,
+          mimeType: preparedPhoto.mimeType
+        });
+      } catch (uploadError) {
+        if (!shouldRetryProfilePhotoUploadWithBase64(uploadError)) {
+          throw uploadError;
+        }
+
+        // Some iOS photo replacements fail during multipart parsing, so retry once
+        // with the same optimized image encoded as base64.
+        upload = await uploadProfilePhoto(backendUrl, {
+          userId: authState.userId,
+          uri: "",
+          fileName: preparedPhoto.fileName,
+          mimeType: preparedPhoto.mimeType,
+          base64Data: await preparedPhoto.getBase64Data()
+        });
+      }
+
+      const nextProfile = {
+        ...(upload.mergedProfile || currentProfile),
+        profilePhotoUrl: upload.photoUrl
+      };
+
       setProfilePhoto({
         photoUrl: upload.photoUrl,
         fileName: upload.fileName,
@@ -2090,18 +2502,8 @@ export default function Frontend3App() {
         size: upload.size,
         uploadedAt: new Date().toISOString()
       });
-
-      const readiness = await getReadinessAssessment(
-        backendUrl,
-        {
-          ...currentProfile,
-          profilePhotoUrl: upload.photoUrl
-        },
-        authState.userId
-      );
-
-      setProfile(readiness.mergedProfile || {});
-      setOnboarding(readiness.onboarding || EMPTY_ONBOARDING);
+      setProfile(nextProfile);
+      setOnboarding(upload.onboarding || EMPTY_ONBOARDING);
       setNotice("Profile photo uploaded.");
     } catch (nextError) {
       setError(toErrorMessage(nextError));
@@ -2219,7 +2621,7 @@ export default function Frontend3App() {
   }
 
   if (isRestoring) {
-    return <LoadingScreen title="Restoring Mint" subtitle="Loading your saved Expo session." />;
+    return <LoadingScreen title="Restoring Mint" subtitle="Loading your saved session." />;
   }
 
   return (
@@ -2233,6 +2635,8 @@ export default function Frontend3App() {
             setScreen("auth");
             setError(null);
           }}
+          onOpenTerms={() => openTerms("welcome")}
+          onOpenPrivacy={() => openPrivacy("welcome")}
         />
       ) : null}
       {screen === "auth" ? (
@@ -2242,6 +2646,7 @@ export default function Frontend3App() {
           initialCca2={authState?.cca2 || "IL"}
           busy={busyState === "auth"}
           onSubmit={handleAuthSubmit}
+          onOpenTerms={() => openTerms("auth")}
         />
       ) : null}
       {screen === "onboarding" ? (
@@ -2294,16 +2699,37 @@ export default function Frontend3App() {
           profileSummary={profileSummary}
           onboarding={onboarding}
           uploading={busyState === "photo"}
-          backendUrl={backendUrl}
           onUploadPhoto={handleUploadPhoto}
           onLogout={handleLogout}
         />
       ) : null}
-      {screen === "about" ? <AboutScreen /> : null}
+      {screen === "about" ? (
+        <AboutScreen onOpenTerms={() => openTerms("about")} onOpenPrivacy={() => openPrivacy("about")} />
+      ) : null}
+      {screen === "terms" ? (
+        <TermsScreen
+          onBack={() => {
+            animate();
+            setScreen(termsReturnScreen);
+            setError(null);
+          }}
+        />
+      ) : null}
+      {screen === "privacy" ? (
+        <PrivacyScreen
+          onBack={() => {
+            animate();
+            setScreen(privacyReturnScreen);
+            setError(null);
+          }}
+        />
+      ) : null}
       {authState &&
       screen !== "onboarding" &&
       screen !== "welcome" &&
       screen !== "auth" &&
+      screen !== "terms" &&
+      screen !== "privacy" &&
       !(screen === "chat" && isChatKeyboardVisible) ? (
         <SafeAreaView style={styles.bottomSafe}>
           <BottomNav
@@ -2426,6 +2852,41 @@ const localStyles = StyleSheet.create({
     flexDirection: "row",
     gap: 12
   },
+  authTermsNote: {
+    marginTop: 12,
+    textAlign: "center",
+    color: COLORS.slate400,
+    fontSize: 12,
+    lineHeight: 18,
+    fontWeight: "600"
+  },
+  authTermsLink: {
+    color: COLORS.mint600,
+    fontWeight: "800"
+  },
+  welcomeLegalRow: {
+    marginTop: 8,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 6
+  },
+  welcomeLegalLink: {
+    color: COLORS.mint600,
+    fontSize: 11,
+    lineHeight: 16,
+    fontWeight: "800",
+    letterSpacing: 1,
+    textDecorationLine: "underline"
+  },
+  welcomeLegalSeparator: {
+    color: COLORS.slate400,
+    fontSize: 11,
+    lineHeight: 16,
+    fontWeight: "700",
+    letterSpacing: 1
+  },
   authRowSmall: {
     flex: 0.8
   },
@@ -2542,6 +3003,35 @@ const localStyles = StyleSheet.create({
     lineHeight: 18,
     fontWeight: "600"
   },
+  termsHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10
+  },
+  termsBackButton: {
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.slate100
+  },
+  termsHeaderPanel: {
+    flex: 1
+  },
+  termsIntroCard: {
+    borderRadius: 22,
+    backgroundColor: COLORS.mint50,
+    borderWidth: 1,
+    borderColor: COLORS.mint100,
+    paddingHorizontal: 18,
+    paddingVertical: 18,
+    marginBottom: 14
+  },
+  termsIntroTitle: {
+    color: COLORS.slate800,
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: "800",
+    marginBottom: 10
+  },
   emptyCard: {
     borderRadius: 28,
     backgroundColor: COLORS.white,
@@ -2590,18 +3080,6 @@ const localStyles = StyleSheet.create({
     color: COLORS.mint700,
     fontSize: 15,
     fontWeight: "700"
-  },
-  settingsTitle: {
-    color: COLORS.slate400,
-    fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 1.2
-  },
-  settingsValue: {
-    marginTop: 6,
-    color: COLORS.slate700,
-    fontSize: 14,
-    fontWeight: "600"
   },
   profileSectionCard: {
     borderRadius: 22,
@@ -2703,3 +3181,4 @@ const localStyles = StyleSheet.create({
     marginTop: 18
   }
 });
+

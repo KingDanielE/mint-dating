@@ -1,0 +1,83 @@
+Mint Dating - Privacy Policy
+Last updated: April 19, 2026
+
+INTRODUCTION
+This Privacy Policy explains how Mint Dating ("Mint", "we", "us", or "our") collects, uses, stores, and shares information when you use the Mint app, website, or related services.
+
+By creating an account or using Mint, you acknowledge that your information will be handled as described in this Privacy Policy.
+
+INFORMATION WE COLLECT
+We may collect the following categories of information:
+
+1. Account information
+This may include your email address, phone number, country code, login credentials, and account identifiers.
+
+2. Profile and onboarding information
+This may include information you choose to provide about yourself, such as your name, age or date of birth, gender, city, country, languages, occupation, religion or values, hobbies, preferences, relationship goals, and other profile details.
+
+3. Photos and uploaded content
+This includes profile photos and any other content, text, or materials you upload or submit through Mint.
+
+4. Messages and interaction data
+This includes messages you send through Mint, your conversations with Mint's AI-assisted features, and match decisions such as approvals, disapprovals, unmatches, and related feedback.
+
+5. Usage and technical information
+We may collect technical and usage information needed to operate and secure the service, such as app activity, timestamps, device or session identifiers, diagnostic information, and log data.
+
+HOW WE USE INFORMATION
+We may use your information to:
+
+- create and maintain your account
+- authenticate you and keep you signed in
+- build and display your profile
+- support onboarding, matching, and messaging
+- personalize recommendations and compatibility suggestions
+- generate AI-assisted summaries, prompts, and other product features
+- improve the quality, relevance, and safety of the service
+- detect abuse, fraud, unauthorized access, or policy violations
+- respond to support requests, feedback, and operational issues
+- comply with legal obligations and enforce our Terms and Conditions
+
+HOW PROFILES AND MATCHING WORK
+Mint uses the information you provide, including onboarding answers, profile details, conversations, photos, and match feedback, to help determine compatibility and improve future match suggestions. Some of this information may be shown to other users where that is part of the product experience.
+
+AI-ASSISTED FEATURES
+Mint may use AI-assisted tools to analyze profile details, chats, and match feedback in order to generate summaries, suggestions, compatibility insights, prompts, and other app features. These tools are used to support the Mint experience and improve personalization, but they may not always be accurate or complete.
+
+WHEN WE SHARE INFORMATION
+We may share information in the following situations:
+
+1. With other users
+Information from your profile may be shown to other users as part of the matching and introduction process. If the product flow allows contact details to be shared after mutual approval or another unlocking step, those details may then become visible as part of that experience.
+
+2. With service providers
+We may share information with vendors, contractors, hosting providers, storage providers, analytics providers, communications providers, and similar service providers who help us operate Mint.
+
+3. For legal or safety reasons
+We may disclose information if we believe it is reasonably necessary to comply with the law, respond to lawful requests, protect users, investigate abuse, enforce our terms, or defend the rights, property, or safety of Mint or others.
+
+4. Business transfers
+If Mint is involved in a merger, acquisition, financing, restructuring, sale of assets, or similar transaction, your information may be transferred as part of that process.
+
+DATA RETENTION
+We keep information for as long as reasonably necessary to operate the service, maintain account functionality, improve matching, resolve disputes, enforce our agreements, and comply with legal, security, or recordkeeping obligations. We may retain some information after an account is closed where retention is reasonably necessary for these purposes.
+
+YOUR CHOICES
+You can choose what profile information you provide, update certain information in the app, and stop using Mint at any time. If Mint makes account deletion or data access requests available, we may use reasonable steps to verify your identity before acting on those requests.
+
+Depending on where you live, you may also have legal rights regarding your personal information, such as rights to access, correct, delete, or restrict certain uses of your data, subject to applicable law.
+
+CHILDREN
+Mint is not intended for anyone under 18 years old, and we do not knowingly allow minors to use the service.
+
+SECURITY
+We use reasonable administrative, technical, and organizational measures to help protect personal information. However, no system can be guaranteed to be completely secure, and we cannot promise absolute security.
+
+INTERNATIONAL PROCESSING
+Your information may be processed or stored in countries other than the one where you live, depending on how Mint and its service providers operate. By using Mint, you understand that your information may be transferred and processed across borders where allowed by law.
+
+CHANGES TO THIS PRIVACY POLICY
+We may update this Privacy Policy from time to time. When we do, the updated version will apply from the date it is posted or otherwise made available through Mint. Your continued use of Mint after an update means the revised Privacy Policy will apply.
+
+CONTACT
+If you have privacy questions or requests related to Mint, contact us through the support, feedback, or other contact channel made available within the Mint product experience.

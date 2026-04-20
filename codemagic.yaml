@@ -1,0 +1,78 @@
+workflows:
+  frontend3-android-release:
+    name: Frontend3 Android Release
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      # Replace this with the Android keystore reference name configured in Codemagic.
+      android_signing:
+        - frontend3_release_keystore
+      node: 20.19.4
+      java: 17
+    cache:
+      cache_paths:
+        - $HOME/.npm
+        - $CM_BUILD_DIR/node_modules
+        - $HOME/.gradle/caches
+        - $HOME/.gradle/wrapper
+    scripts:
+      - name: Install npm dependencies
+        script: npm ci
+      - name: Run typecheck
+        script: npm run typecheck
+      - name: Set Android SDK location
+        script: echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
+      - name: Build Android release bundle
+        script: |
+          cd android
+          ./gradlew bundleRelease
+    artifacts:
+      - android/app/build/outputs/**/*.aab
+      - android/app/build/outputs/**/*.apk
+      - android/app/build/outputs/**/mapping.txt
+
+  frontend3-ios-release:
+    name: Frontend3 iOS Release
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      # Upload or fetch an App Store profile and distribution certificate for this bundle ID in Codemagic.
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.mintdating.frontend3
+      vars:
+        BUNDLE_ID: "com.mintdating.frontend3"
+      node: 20.19.4
+      cocoapods: default
+    cache:
+      cache_paths:
+        - $HOME/.npm
+        - $CM_BUILD_DIR/node_modules
+        - $HOME/Library/Caches/CocoaPods
+    scripts:
+      - name: Install npm dependencies
+        script: npm ci
+      - name: Run typecheck
+        script: npm run typecheck
+      - name: Generate iOS native project
+        script: npx expo prebuild --platform ios --no-install
+      - name: Install CocoaPods dependencies
+        script: |
+          cd ios
+          pod install
+      - name: Set up code signing
+        script: xcode-project use-profiles
+      - name: Build iOS IPA
+        script: |
+          WORKSPACE_PATH="$(find ios -maxdepth 2 -name "*.xcworkspace" | head -1)"
+          if [ -z "$WORKSPACE_PATH" ]; then
+            echo "No Xcode workspace found after expo prebuild."
+            exit 1
+          fi
+
+          SCHEME_NAME="$(basename "$WORKSPACE_PATH" .xcworkspace)"
+          xcode-project build-ipa --workspace "$WORKSPACE_PATH" --scheme "$SCHEME_NAME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.app
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
