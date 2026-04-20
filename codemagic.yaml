@@ -45,8 +45,7 @@ workflows:
       vars:
         BUNDLE_ID: "com.mintdating.frontend3"
         APPLE_TEAM_ID: "55DT88H6QX"
-        PROVISIONING_PROFILE_NAME: "CodeMagicMintDating"
-        PROVISIONING_PROFILE_FALLBACK_PATH: "CodeMagicProvisioningProfile/CodeMagicMintDating.mobileprovision"
+        PROVISIONING_PROFILE_FALLBACK_DIR: "CodeMagicProvisioningProfile"
       node: 20.19.4
       cocoapods: default
     cache:
@@ -71,17 +70,24 @@ workflows:
         script: |
           PROFILES_HOME="$HOME/Library/MobileDevice/Provisioning Profiles"
           mkdir -p "$PROFILES_HOME"
-          PROFILE_PATH="$PROFILES_HOME/${PROVISIONING_PROFILE_NAME}.mobileprovision"
-          FALLBACK_PROFILE_PATH="$CM_BUILD_DIR/$PROVISIONING_PROFILE_FALLBACK_PATH"
+          PROFILE_PATH="$PROFILES_HOME/codemagic_app_store.mobileprovision"
+          FALLBACK_PROFILE_DIR="$CM_BUILD_DIR/$PROVISIONING_PROFILE_FALLBACK_DIR"
 
           if [ -n "${CM_PROVISIONING_PROFILE:-}" ]; then
             echo "$CM_PROVISIONING_PROFILE" | base64 --decode > "$PROFILE_PATH"
-          elif [ -f "$FALLBACK_PROFILE_PATH" ]; then
-            cp "$FALLBACK_PROFILE_PATH" "$PROFILE_PATH"
           else
-            echo "No provisioning profile available."
-            echo "Set CM_PROVISIONING_PROFILE as a Codemagic secret or commit $PROVISIONING_PROFILE_FALLBACK_PATH."
-            exit 1
+            shopt -s nullglob
+            fallback_profiles=("$FALLBACK_PROFILE_DIR"/*.mobileprovision)
+
+            if [ "${#fallback_profiles[@]}" -eq 0 ]; then
+              echo "No provisioning profile available."
+              echo "Set CM_PROVISIONING_PROFILE as a Codemagic secret or place a .mobileprovision file in $PROVISIONING_PROFILE_FALLBACK_DIR."
+              exit 1
+            fi
+
+            IFS=$'\n' fallback_profiles=($(ls -t "${fallback_profiles[@]}"))
+            FALLBACK_PROFILE_PATH="${fallback_profiles[0]}"
+            cp "$FALLBACK_PROFILE_PATH" "$PROFILE_PATH"
           fi
 
           security cms -D -i "$PROFILE_PATH" > /tmp/codemagic_profile.plist
@@ -139,7 +145,7 @@ workflows:
           fi
       - name: Apply code signing settings
         script: |
-          PROFILE_PATH="$HOME/Library/MobileDevice/Provisioning Profiles/${PROVISIONING_PROFILE_NAME}.mobileprovision"
+          PROFILE_PATH="$HOME/Library/MobileDevice/Provisioning Profiles/codemagic_app_store.mobileprovision"
           xcode-project use-profiles --profile "$PROFILE_PATH"
       - name: Build iOS IPA
         script: |
